@@ -98,7 +98,7 @@ def render_prediction_page(df: pd.DataFrame) -> None:
     c1, c2 = st.columns(2)
     with c1:
         estimated_days = st.number_input(
-            "Thời gian giao hàng dự kiến (ngày) [estimated_days]",
+            "Thời gian giao hàng dự kiến (ngày)", # [estimated_days]
             min_value=0,
             max_value=365,
             step=1,
@@ -106,19 +106,19 @@ def render_prediction_page(df: pd.DataFrame) -> None:
             help="Số ngày dự kiến từ ngày đặt đến ngày hẹn giao (dữ liệu lịch sử: 3–156 ngày).",
         )
         purchase_month = st.selectbox(
-            "Tháng đặt hàng [purchase_month]",
+            "Tháng đặt hàng", # [purchase_month]
             options=list(range(1, 13)),
             format_func=lambda m: f"Tháng {m}",
             key="pred_purchase_month",
         )
         purchase_weekday = st.selectbox(
-            "Thứ đặt hàng trong tuần [purchase_weekday]",
+            "Thứ đặt hàng trong tuần", # [purchase_weekday]
             options=list(range(0, 7)),
             format_func=lambda d: f"{WEEKDAY_LABELS[d]} (mã {d})",
             key="pred_purchase_weekday",
         )
         purchase_hour = st.number_input(
-            "Giờ đặt hàng (0–23) [purchase_hour]",
+            "Giờ đặt hàng (0–23)", # [purchase_hour]
             min_value=0,
             max_value=23,
             step=1,
@@ -128,13 +128,13 @@ def render_prediction_page(df: pd.DataFrame) -> None:
     with c2:
         state_options = sorted(BRAZIL_STATES.keys())
         customer_state = st.selectbox(
-            "Bang của khách hàng [customer_state]",
+            "Bang của khách hàng", # [customer_state]
             options=state_options,
             format_func=lambda code: f"{code} — {BRAZIL_STATES[code]}",
             key="pred_customer_state",
         )
         item_count = st.number_input(
-            "Số lượng sản phẩm trong đơn [item_count]",
+            "Số lượng sản phẩm trong đơn", # [item_count]
             min_value=0,
             max_value=100,
             step=1,
@@ -142,7 +142,7 @@ def render_prediction_page(df: pd.DataFrame) -> None:
             help="Số lượng mặt hàng trong đơn (phải >= 1; dữ liệu lịch sử: 1–21).",
         )
         freight_value = st.number_input(
-            "Tổng phí vận chuyển (BRL) [freight_value]",
+            "Tổng phí vận chuyển (BRL)", # [freight_value]
             min_value=-100.0,
             max_value=10000.0,
             step=1.0,
@@ -151,7 +151,7 @@ def render_prediction_page(df: pd.DataFrame) -> None:
             help="Tổng phí vận chuyển tính bằng đồng Real Brazil (BRL, phải >= 0).",
         )
         total_price = st.number_input(
-            "Tổng giá trị sản phẩm (BRL) [total_price]",
+            "Tổng giá trị sản phẩm (BRL)", # [total_price]
             min_value=0.0,
             max_value=100000.0,
             step=5.0,
