@@ -1,0 +1,15 @@
+# Python & Jupyter cache
+__pycache__/
+*.py[cod]
+*.pyo
+.ipynb_checkpoints/
+notebooks/.ipynb_checkpoints/
+
+# Raw datasets (~42 MB) are not needed by Streamlit app.py at runtime
+data/raw/
+
+# IDE & OS temporary files
+.DS_Store
+Thumbs.db
+.vscode/
+.pytest_cache/
