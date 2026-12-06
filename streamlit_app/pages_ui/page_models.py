@@ -32,6 +32,9 @@ def render_models_page(df: pd.DataFrame) -> None:
     except ModelLoadError as exc:
         st.error(f"Lỗi nạp mô hình học máy: {exc}")
         return
+    except Exception as exc:
+        st.error(f"Không thể tính toán đánh giá mô hình học máy: {exc}")
+        return
 
     metrics_df = artifacts["metrics_df"]
     baseline = artifacts["baseline"]
@@ -43,13 +46,13 @@ def render_models_page(df: pd.DataFrame) -> None:
     st.markdown(
         f"""
         <div class="info-box">
-            <strong>Thiết lập thực nghiệm thực tế (giữ nguyên từ notebook huấn luyện):</strong>
+            <strong>Thiết lập thực nghiệm đã cải tiến thuật toán (từ <code>du_bao_do_tre.ipynb</code>):</strong>
             Dữ liệu <strong>96,470 đơn hàng</strong> được sắp xếp tăng dần theo <code>order_purchase_timestamp</code>
             và chia 80/20 theo thời gian: tập Train gồm <strong>{split_info['train_count']:,} đơn</strong>
             (độ trễ TB: <strong>{split_info['train_mean_delay']:.3f} ngày</strong>) và tập Test gồm
             <strong>{split_info['test_count']:,} đơn</strong> (độ trễ TB: <strong>{split_info['test_mean_delay']:.3f} ngày</strong>).
-            Tất cả 8 trường đầu vào đi qua <code>ColumnTransformer</code> (SimpleImputer + OneHotEncoder cho 27 bang)
-            tạo thành <strong>34 đặc trưng</strong>; giá trị dự đoán được cắt ngưỡng không âm <code>max(0, y_pred)</code>.
+            Cả 3 mô hình đều sử dụng biến đổi mục tiêu <code>TransformedTargetRegressor(log1p / expm1)</code> để xử lý
+            phân phối lệch phải (93.23% giá trị bằng 0, ngoại lai tối đa 188 ngày) và lưu trọn bộ <code>Pipeline</code> vào <code>models/*.pkl</code>.
         </div>
         """,
         unsafe_allow_html=True,
