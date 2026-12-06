@@ -82,7 +82,7 @@ def render_about_page() -> None:
     render_section_title("5. Ghi chú kỹ thuật về tài nguyên hiện tại")
     st.markdown(
         """
-        - **Tính toàn vẹn mô hình:** Các file `.pkl` trong `models/` được giữ nguyên từ quá trình huấn luyện trong `du_bao_do_tre.ipynb` và không huấn luyện lại khi chạy ứng dụng.
-        - **Khôi phục bước tiền xử lý:** Vì 3 file `.pkl` chỉ lưu bộ ước lượng lõi (34 đặc trưng sau One-Hot) mà chưa kèm `ColumnTransformer`, ứng dụng tái dựng lại chính xác hàm `make_preprocess()` fit trên 80% tập Train từ `delivery_clean.csv` để đảm bảo kết quả dự đoán khớp hoàn toàn với notebook gốc.
+        - **Tính toàn vẹn mô hình:** Các file `.pkl` trong `models/` được huấn luyện trực tiếp từ `du_bao_do_tre.ipynb` và không huấn luyện lại khi chạy ứng dụng.
+        - **Pipeline hoàn chỉnh (Self-contained):** Cả 3 file `.pkl` đều lưu trọn bộ `sklearn.pipeline.Pipeline` gồm bước tiền xử lý (`ColumnTransformer`) và `TransformedTargetRegressor(log1p/expm1)`, giúp dự đoán trực tiếp từ 8 trường đơn hàng đầu vào mà không cần tái dựng bộ tiền xử lý bên ngoài.
         """
     )

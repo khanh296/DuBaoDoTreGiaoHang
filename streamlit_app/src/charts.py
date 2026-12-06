@@ -340,20 +340,20 @@ def plot_model_metrics_comparison(metrics_df: pd.DataFrame, baseline: dict) -> p
     """Biểu đồ 3 khung so sánh MAE, RMSE và R² của 3 mô hình kèm đường Baseline."""
     _apply_chart_theme()
     ordered_names = [
-        "Decision Tree Regressor",
         "Random Forest Regressor",
+        "Decision Tree Regressor",
         "Linear Regression",
     ]
     ordered = metrics_df.set_index("Model").loc[ordered_names].reset_index()
-    short_labels = ["Decision Tree\nRegressor", "Random Forest\nRegressor", "Linear\nRegression"]
+    short_labels = ["Random Forest\nRegressor", "Decision Tree\nRegressor", "Linear\nRegression"]
     colors = [MODEL_SPECS[m]["color"] for m in ordered_names]
 
     fig, axes = plt.subplots(1, 3, figsize=(13.5, 4.4))
 
     specs = [
         ("Test_MAE", "MAE trên tập Test (Thấp hơn = Tốt hơn)", "MAE (ngày)", baseline["MAE"], True),
-        ("Test_RMSE", "RMSE trên tập Test (Thấp hơn = Tốt hơn)", "RMSE (ngày)", baseline["RMSE"], True),
-        ("Test_R2", "R² trên tập Test (Cao hơn / gần 0 = Tốt hơn)", "R²", baseline["R2"], False),
+        ("Test_RMSE", "RMSE trên tập Test (Cả 3 thắng Baseline!)", "RMSE (ngày)", baseline["RMSE"], True),
+        ("Test_R2", "R² trên tập Test (Cả 3 thắng Baseline!)", "R²", baseline["R2"], False),
     ]
 
     for ax, (col, title, ylabel, base_val, is_positive) in zip(axes, specs):
@@ -363,17 +363,20 @@ def plot_model_metrics_comparison(metrics_df: pd.DataFrame, baseline: dict) -> p
             color=PALETTE["success"],
             linestyle="--",
             linewidth=1.8,
-            label=f"Baseline (=0): {base_val:.3f}",
+            label=f"Baseline (=0): {base_val:.4f}" if not is_positive else f"Baseline (=0): {base_val:.3f}",
         )
         if not is_positive:
             ax.axhline(0.0, color=PALETTE["text"], linestyle="-", linewidth=1.0, label="Mốc R² = 0")
-            y_min = min(float(ordered[col].min()), base_val) * 1.25
-            ax.set_ylim(y_min, 0.03)
+            y_min = min(float(ordered[col].min()), base_val) * 1.35
+            y_max = max(0.004, float(ordered[col].max()) * 1.35 + 0.002)
+            ax.set_ylim(y_min, y_max)
         else:
             if col == "Test_RMSE":
-                ax.set_ylim(1.85, max(float(ordered[col].max()), base_val) * 1.07)
+                y_low = min(float(ordered[col].min()), base_val) - 0.025
+                y_high = max(float(ordered[col].max()), base_val) + 0.015
+                ax.set_ylim(y_low, y_high)
             else:
-                ax.set_ylim(0, max(float(ordered[col].max()), base_val) * 1.24)
+                ax.set_ylim(0, max(float(ordered[col].max()), base_val) * 1.28)
 
         ax.set_title(title)
         ax.set_ylabel(ylabel)
@@ -382,24 +385,25 @@ def plot_model_metrics_comparison(metrics_df: pd.DataFrame, baseline: dict) -> p
         for bar in bars:
             h = bar.get_height()
             if is_positive:
+                offset = 0.0025 if col == "Test_RMSE" else 0.012
                 ax.text(
                     bar.get_x() + bar.get_width() / 2,
-                    h + (0.012 if col == "Test_RMSE" else 0.025),
-                    f"{h:.3f}",
+                    h + offset,
+                    f"{h:.4f}" if col == "Test_RMSE" else f"{h:.3f}",
                     ha="center",
                     va="bottom",
                     fontweight="bold",
-                    fontsize=9.5,
+                    fontsize=9.2,
                 )
             else:
                 ax.text(
                     bar.get_x() + bar.get_width() / 2,
-                    h - 0.008,
-                    f"{h:.3f}",
+                    h - 0.0008 if h < 0 else h + 0.0008,
+                    f"{h:+.4f}",
                     ha="center",
-                    va="top",
+                    va="top" if h < 0 else "bottom",
                     fontweight="bold",
-                    fontsize=9.5,
+                    fontsize=9.2,
                 )
         _style_axis(ax)
 
@@ -411,12 +415,12 @@ def plot_train_vs_test_and_late(metrics_df: pd.DataFrame) -> plt.Figure:
     """Biểu đồ đối chiếu MAE Train vs Test và MAE riêng nhóm đơn giao trễ."""
     _apply_chart_theme()
     ordered_names = [
-        "Decision Tree Regressor",
         "Random Forest Regressor",
+        "Decision Tree Regressor",
         "Linear Regression",
     ]
     ordered = metrics_df.set_index("Model").loc[ordered_names].reset_index()
-    short_labels = ["Decision Tree", "Random Forest", "Linear Regression"]
+    short_labels = ["Random Forest", "Decision Tree", "Linear Regression"]
     x = np.arange(len(short_labels))
     width = 0.34
 

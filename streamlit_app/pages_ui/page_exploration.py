@@ -79,19 +79,20 @@ def render_exploration_page(df: pd.DataFrame) -> None:
         return
 
     kpis = compute_kpis(filtered_df)
-    m1, m2, m3, m4 = st.columns(4)
+    m1, m2, m3, m4 = st.columns(4, gap="medium")
     with m1:
-        render_metric_card("Số đơn theo bộ lọc", f"{kpis['total_orders']:,}", "Bản ghi phù hợp", "accent-dark")
+        render_metric_card("Số đơn theo bộ lọc", f"{kpis['total_orders']:,}", "Bản ghi phù hợp", "accent-dark", icon="filter")
     with m2:
-        render_metric_card("Tỷ lệ giao trễ", f"{kpis['late_rate_pct']:.2f}%", f"{kpis['late_orders']:,} đơn trễ")
+        render_metric_card("Tỷ lệ giao trễ", f"{kpis['late_rate_pct']:.2f}%", f"{kpis['late_orders']:,} đơn trễ", "accent-amber", icon="late_rate")
     with m3:
-        render_metric_card("Độ trễ trung bình", f"{kpis['mean_delay_all']:.2f} ngày", "Tính trên tập đang lọc", "accent-teal")
+        render_metric_card("Độ trễ trung bình", f"{kpis['mean_delay_all']:.2f} ngày", "Tính trên tập đang lọc", "accent-teal", icon="avg_all")
     with m4:
         render_metric_card(
             "Độ trễ TB (nhóm trễ)",
             f"{kpis['mean_delay_late']:.2f} ngày",
             f"Trung vị: {kpis['median_delay_late']:.0f} ngày",
             "accent-slate",
+            icon="avg_late",
         )
 
     st.markdown("<div style='height: 0.7rem;'></div>", unsafe_allow_html=True)

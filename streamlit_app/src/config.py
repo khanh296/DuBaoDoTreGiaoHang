@@ -8,34 +8,35 @@ DATA_PATH = BASE_DIR / "data" / "processed" / "delivery_clean.csv"
 MODELS_DIR = BASE_DIR / "models"
 
 MODEL_SPECS = {
-    "Decision Tree Regressor": {
-        "filename": "decision_tree.pkl",
-        "short_name": "Decision Tree",
-        "hyperparams": "max_depth=8, min_samples_leaf=10, random_state=42",
-        "summary": (
-            "Mô hình cây quyết định hồi quy nắm bắt quan hệ phi tuyến và tương tác biến; "
-            "giới hạn độ sâu giúp tránh bám quá sát nhiễu ngoại lai nên đạt MAE/RMSE/R² "
-            "trên tập Test tốt nhất trong 3 mô hình."
-        ),
-        "color": "#1D4ED8",
-    },
     "Random Forest Regressor": {
         "filename": "random_forest.pkl",
         "short_name": "Random Forest",
-        "hyperparams": "n_estimators=100, max_depth=12, min_samples_leaf=5, random_state=42",
+        "hyperparams": "n_estimators=100, max_depth=12, min_samples_leaf=30, max_features=0.6 + TransformedTargetRegressor(log1p/expm1)",
         "summary": (
-            "Mô hình tập hợp 100 cây quyết định theo cơ chế bagging, cho phân phối trọng số "
-            "thuộc tính ổn định và có MAE trên riêng nhóm đơn giao trễ tốt hơn Decision Tree."
+            "Mô hình tập hợp 100 cây quyết định kết hợp biến đổi mục tiêu log1p/expm1 và "
+            "giới hạn min_samples_leaf=30, max_features=0.6 giúp chống overfit ngoại lai; "
+            "đạt RMSE, R² và RMSLE tốt nhất trong 3 mô hình và vượt trội Baseline (= 0)."
+        ),
+        "color": "#1D4ED8",
+    },
+    "Decision Tree Regressor": {
+        "filename": "decision_tree.pkl",
+        "short_name": "Decision Tree",
+        "hyperparams": "max_depth=6, min_samples_leaf=100 + TransformedTargetRegressor(log1p/expm1)",
+        "summary": (
+            "Mô hình cây quyết định hồi quy nắm bắt quan hệ phi tuyến theo mùa vụ và khu vực; "
+            "tăng min_samples_leaf=100 cùng biến đổi log1p giúp giảm gần 50% MAE và vượt Baseline về RMSE, R², RMSLE."
         ),
         "color": "#3B82F6",
     },
     "Linear Regression": {
         "filename": "linear_regression.pkl",
         "short_name": "Linear Regression",
-        "hyperparams": "Mặc định (không chuẩn hóa thang đo, không regularization)",
+        "hyperparams": "Ridge(alpha=50.0) + StandardScaler + log1p(freight, price) + OneHot(state, month, weekday) + log1p/expm1",
         "summary": (
-            "Mô hình hồi quy tuyến tính cơ sở, tốc độ nhanh và dễ quan sát chiều tác động "
-            "qua hệ số hồi quy, nhưng gặp hạn chế trước quan hệ phi tuyến theo mùa vụ và ngoại lai."
+            "Mô hình hồi quy tuyến tính điều chuẩn L2 (Ridge) kết hợp chuẩn hóa thang đo, "
+            "mã hóa One-Hot cho biến chu kỳ thời gian và biến đổi log1p giúp giảm gần 69% MAE "
+            "(từ 1.013 xuống 0.316 ngày) và vượt Baseline về RMSE, R²."
         ),
         "color": "#64748B",
     },

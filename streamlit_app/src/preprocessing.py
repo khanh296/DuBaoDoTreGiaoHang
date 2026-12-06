@@ -2,11 +2,12 @@
 
 from typing import Dict, List, Tuple
 
+import numpy as np
 import pandas as pd
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import OneHotEncoder
+from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, StandardScaler
 
 from src.config import (
     BRAZIL_STATES,
@@ -15,20 +16,54 @@ from src.config import (
     NUMERIC_FEATURES,
 )
 
+LINEAR_PLAIN_NUM = ["estimated_days", "purchase_hour", "item_count"]
+LINEAR_SKEWED_NUM = ["freight_value", "total_price"]
+LINEAR_CAT_FEATURES = ["customer_state", "purchase_month", "purchase_weekday"]
+
 
 def make_preprocess() -> ColumnTransformer:
-    """Tạo bộ tiền xử lý giống hệt hàm make_preprocess() trong du_bao_do_tre.ipynb."""
+    """Tạo bộ tiền xử lý chuẩn cho mô hình cây (34 đặc trưng) giống du_bao_do_tre.ipynb."""
     num_process = SimpleImputer(strategy="median")
     cat_process = Pipeline(
         [
             ("imputer", SimpleImputer(strategy="most_frequent")),
-            ("onehot", OneHotEncoder(handle_unknown="ignore")),
+            ("onehot", OneHotEncoder(handle_unknown="ignore", sparse_output=False)),
         ]
     )
     return ColumnTransformer(
         [
             ("num", num_process, NUMERIC_FEATURES),
             ("cat", cat_process, CATEGORY_FEATURES),
+        ]
+    )
+
+
+def make_linear_preprocess() -> ColumnTransformer:
+    """Tạo bộ tiền xử lý cho Linear Regression (Ridge): log1p biến tiền, StandardScaler, OneHot tháng/thứ/bang."""
+    plain_num_pipe = Pipeline(
+        [
+            ("imputer", SimpleImputer(strategy="median")),
+            ("scaler", StandardScaler()),
+        ]
+    )
+    skewed_num_pipe = Pipeline(
+        [
+            ("imputer", SimpleImputer(strategy="median")),
+            ("log1p", FunctionTransformer(np.log1p, feature_names_out="one-to-one")),
+            ("scaler", StandardScaler()),
+        ]
+    )
+    cat_pipe = Pipeline(
+        [
+            ("imputer", SimpleImputer(strategy="most_frequent")),
+            ("onehot", OneHotEncoder(handle_unknown="ignore", sparse_output=False)),
+        ]
+    )
+    return ColumnTransformer(
+        [
+            ("num", plain_num_pipe, LINEAR_PLAIN_NUM),
+            ("log_num", skewed_num_pipe, LINEAR_SKEWED_NUM),
+            ("cat", cat_pipe, LINEAR_CAT_FEATURES),
         ]
     )
 
