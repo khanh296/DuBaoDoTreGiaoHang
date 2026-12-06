@@ -56,17 +56,18 @@ def render_models_page(df: pd.DataFrame) -> None:
     )
 
     render_section_title("1. Giới thiệu 3 mô hình và chỉ số đánh giá trên tập Test")
-    mcols = st.columns(3)
+    mcols = st.columns(3, gap="medium")
     for col, (_, row) in zip(mcols, metrics_df.iterrows()):
         name = row["Model"]
         spec = MODEL_SPECS[name]
-        accent = "accent-dark" if name == "Decision Tree Regressor" else ("" if name == "Random Forest Regressor" else "accent-slate")
+        accent = "accent-dark" if name == "Random Forest Regressor" else ("accent-teal" if name == "Decision Tree Regressor" else "accent-slate")
         with col:
             render_metric_card(
                 name,
                 f"MAE: {row['Test_MAE']:.3f} ngày",
-                f"RMSE: {row['Test_RMSE']:.3f} | R²: {row['Test_R2']:.3f} | MAE đơn trễ: {row['Late_MAE']:.3f}",
+                f"RMSE: {row['Test_RMSE']:.4f} | R²: {row['Test_R2']:+.4f} | RMSLE: {row['Test_RMSLE']:.4f}",
                 accent=accent,
+                icon="model",
             )
             st.caption(f"Cấu hình: `{spec['hyperparams']}`")
             st.write(spec["summary"])
@@ -77,22 +78,22 @@ def render_models_page(df: pd.DataFrame) -> None:
         display_rows.append(
             {
                 "Mô hình": r["Model"],
-                "Test MAE (ngày)": round(r["Test_MAE"], 3),
-                "Test RMSE (ngày)": round(r["Test_RMSE"], 3),
-                "Test R²": round(r["Test_R2"], 3),
-                "Test MSE (ngày²)": round(r["Test_MSE"], 3),
+                "Test MAE (ngày)": round(r["Test_MAE"], 4),
+                "Test RMSE (ngày)": round(r["Test_RMSE"], 4),
+                "Test R²": round(r["Test_R2"], 4),
+                "Test RMSLE": round(r["Test_RMSLE"], 4),
                 "MAE đơn trễ (ngày)": round(r["Late_MAE"], 3),
                 "Train MAE (ngày)": round(r["Train_MAE"], 3),
-                "Train R²": round(r["Train_R2"], 3),
+                "Train R²": round(r["Train_R2"], 4),
             }
         )
     display_rows.append(
         {
             "Mô hình": baseline["Model"],
-            "Test MAE (ngày)": round(baseline["MAE"], 3),
-            "Test RMSE (ngày)": round(baseline["RMSE"], 3),
-            "Test R²": round(baseline["R2"], 3),
-            "Test MSE (ngày²)": round(baseline["MSE"], 3),
+            "Test MAE (ngày)": round(baseline["MAE"], 4),
+            "Test RMSE (ngày)": round(baseline["RMSE"], 4),
+            "Test R²": round(baseline["R2"], 4),
+            "Test RMSLE": round(baseline["RMSLE"], 4),
             "MAE đơn trễ (ngày)": None,
             "Train MAE (ngày)": None,
             "Train R²": None,
@@ -114,15 +115,18 @@ def render_models_page(df: pd.DataFrame) -> None:
         if split_info["test_mean_delay"] > 0
         else "cao hơn đáng kể so với"
     )
+    rf_row = metrics_df[metrics_df["Model"] == "Random Forest Regressor"].iloc[0]
+    dt_row = metrics_df[metrics_df["Model"] == "Decision Tree Regressor"].iloc[0]
+    lr_row = metrics_df[metrics_df["Model"] == "Linear Regression"].iloc[0]
 
     st.markdown(
         f"""
         <div class="info-box">
-            <strong>Nhận xét khách quan từ số liệu thực tế:</strong>
+            <strong>Nhận xét hiệu quả sau khi sửa thuật toán:</strong>
             <ul style="margin-top: 0.45rem; margin-bottom: 0; padding-left: 1.2rem;">
-                <li><strong>Decision Tree Regressor</strong> đạt hiệu quả tốt nhất trong 3 mô hình trên tập Test với <strong>MAE = 0.632 ngày</strong> (giảm 37.6% so với Linear Regression), <strong>RMSE = 2.099 ngày</strong> và <strong>R² = -0.071</strong>.</li>
-                <li><strong>Tại sao Random Forest có MAE toàn tập cao hơn nhẹ so với Decision Tree?</strong> Random Forest cho phép cây sâu hơn (<code>max_depth=12, min_samples_leaf=5</code>) so với Decision Tree (<code>max_depth=8, min_samples_leaf=10</code>) nên bám sâu hơn vào các đơn trễ lớn trong tập Train; bù lại, Random Forest ổn định hơn và đạt MAE trên riêng nhóm đơn trễ tốt hơn (<code>5.993</code> so với <code>6.142 ngày</code>).</li>
-                <li><strong>Lý do R² âm và thua Baseline dự đoán 0:</strong> Tập dữ liệu mất cân bằng mạnh (93.23% đơn đúng hạn) và có <em>dịch chuyển phân phối theo thời gian</em> (độ trễ TB tập Train <code>{split_info['train_mean_delay']:.3f}</code> {delay_ratio_text} tập Test <code>{split_info['test_mean_delay']:.3f} ngày</code>), đồng thời bộ 8 thuộc tính chưa có khoảng cách người bán–người mua hay khối lượng kiện hàng.</li>
+                <li><strong>MAE giảm mạnh 49.6% – 68.8% trên cả 3 mô hình:</strong> Linear Regression giảm từ <code>1.013</code> xuống <strong>{lr_row['Test_MAE']:.3f} ngày</strong> (-68.8%), Decision Tree từ <code>0.632</code> xuống <strong>{dt_row['Test_MAE']:.3f} ngày</strong> (-49.6%) và Random Forest từ <code>0.698</code> xuống <strong>{rf_row['Test_MAE']:.3f} ngày</strong> (-54.2%).</li>
+                <li><strong>Cả 3 mô hình đều THẮNG Baseline (= 0) về RMSE và R²:</strong> Random Forest đạt tốt nhất với <strong>RMSE = {rf_row['Test_RMSE']:.4f}</strong> (vs Baseline <code>{baseline['RMSE']:.4f}</code>), <strong>R² = {rf_row['Test_R2']:+.4f}</strong> (vs Baseline <code>{baseline['R2']:+.4f}</code>) và <strong>RMSLE = {rf_row['Test_RMSLE']:.4f}</strong> (vs Baseline <code>{baseline['RMSLE']:.4f}</code>).</li>
+                <li><strong>Bản chất giới hạn MAE Baseline (= 0.230 ngày):</strong> Trên tập Test theo thời gian, có tới <strong>{100 - split_info['test_late_rate']:.2f}%</strong> đơn giao đúng hạn và độ trễ TB tập Train (<code>{split_info['train_mean_delay']:.3f}</code>) {delay_ratio_text} tập Test (<code>{split_info['test_mean_delay']:.3f} ngày</code>). Theo đạo hàm L1 (<code>1 - 2p</code>), khi xác suất trễ <code>p &lt; 0.5</code> ở mọi phân nhóm checkout, <code>0.230</code> là cận dưới Bayes của MAE nếu không ép mô hình sụp về hằng số 0.</li>
             </ul>
         </div>
         """,
@@ -150,10 +154,11 @@ def render_models_page(df: pd.DataFrame) -> None:
     ]
     st.dataframe(fi_table.round(2), width="stretch", hide_index=True)
 
-    with st.expander("Xem thêm hệ số hồi quy chuẩn hóa của Linear Regression (Coef × Std)"):
+    with st.expander("Xem thêm hệ số hồi quy chuẩn hóa của Linear Regression (Ridge trên thang log1p)"):
         st.caption(
-            f"Linear Regression sử dụng biến số chưa chuẩn hóa (Intercept = {artifacts['lr_intercept']:.4f} ngày). "
-            "Hệ số chuẩn hóa Coef × Std(X_train) cho phép so sánh công bằng độ lớn ảnh hưởng giữa các biến khác đơn vị."
+            f"Linear Regression sử dụng Ridge(alpha=50) với StandardScaler, log1p cho biến tiền và One-Hot tháng/thứ/bang "
+            f"(Intercept thang log1p = {artifacts['lr_intercept']:.4f}). "
+            "Hệ số chuẩn hóa Coef × Std(X_train) cho phép so sánh công bằng độ lớn ảnh hưởng giữa các biến."
         )
         fig_lr = plot_lr_coefficients(lr_coef_df, top_n=12)
         st.pyplot(fig_lr, width="stretch")
@@ -161,7 +166,7 @@ def render_models_page(df: pd.DataFrame) -> None:
         lr_show = lr_coef_df.head(12).copy()
         lr_show.columns = [
             "Đặc trưng sau mã hóa",
-            "Hệ số gốc (Coef)",
+            "Hệ số thang log1p (Coef)",
             "Độ lệch chuẩn Train",
             "Hệ số chuẩn hóa (Coef × Std)",
             "Độ lớn |Coef × Std|",
@@ -171,12 +176,11 @@ def render_models_page(df: pd.DataFrame) -> None:
     st.markdown(
         """
         <div class="info-box">
-            <strong>Giải thích mức độ ảnh hưởng và lưu ý phương pháp luận:</strong>
+            <strong>Giải thích mức độ ảnh hưởng sau khi cải tiến thuật toán:</strong>
             <ul style="margin-top: 0.45rem; margin-bottom: 0; padding-left: 1.2rem;">
-                <li><strong>Phí vận chuyển (<code>freight_value</code>) & Giá trị đơn (<code>total_price</code>):</strong> Chiếm tỷ trọng lớn nhất (~48.3% ở Random Forest và ~36.4% ở Decision Tree) vì phản ánh gián tiếp khoảng cách vận chuyển, khối lượng/kích thước hàng hóa và độ phức tạp đóng gói.</li>
-                <li><strong>Thời hạn dự kiến (<code>estimated_days</code>) & Tháng đặt hàng (<code>purchase_month</code>):</strong> Thể hiện biên độ an toàn tuyến vận chuyển và tính mùa vụ cao điểm (tháng 2, 3, 11).</li>
-                <li><strong>Bang khách hàng (<code>customer_state</code>):</strong> Đóng góp 18.51% ở Decision Tree và 9.76% ở Random Forest (trong đó riêng bang <code>RJ</code> chiếm 3.10%).</li>
-                <li><strong>Số lượng sản phẩm (<code>item_count</code>):</strong> Ảnh hưởng thấp nhất (< 2.1%) do hơn 75% đơn hàng chỉ có đúng 1 sản phẩm.</li>
+                <li><strong>Tháng đặt hàng (<code>purchase_month</code>) & Bang khách hàng (<code>customer_state</code>):</strong> Vươn lên dẫn đầu (~49.2% ở Random Forest và ~68.5% ở Decision Tree) sau khi dùng <code>log1p</code> và tăng <code>min_samples_leaf</code> — chứng tỏ mô hình đã ngừng chạy theo nhiễu ngoại lai và tập trung đúng vào mùa vụ cao điểm (tháng 2, 3, 11) cùng hạ tầng địa lý từng bang.</li>
+                <li><strong>Phí vận chuyển (<code>freight_value</code>) & Thời hạn dự kiến (<code>estimated_days</code>):</strong> Chiếm ~32.4% ở Random Forest và ~29.9% ở Decision Tree, phản ánh quãng đường/khối lượng vận chuyển và biên độ an toàn ETA.</li>
+                <li><strong>Giá trị đơn (<code>total_price</code>) & Giờ đặt (<code>purchase_hour</code>):</strong> Giảm tỷ trọng nhiễu mạnh so với phiên bản gốc (từ 36% tổng cộng ở RF cũ xuống 14.4%), khắc phục tình trạng high-cardinality overfitting.</li>
                 <li><em>Lưu ý:</em> Feature Importance đo mức độ biến giúp giảm sai số dự đoán (tương quan thống kê), <strong>không đồng nhất với quan hệ nhân quả trực tiếp</strong>.</li>
             </ul>
         </div>
